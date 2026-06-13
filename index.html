@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI Tekanan Hidrostatis - Kelas XI SMA Fase E</title>
+    
+    <!-- External Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            deep: '#030712',
+                            dark: '#0b132b',
+                            navy: '#1c2541',
+                            slate: '#3a506b',
+                            primary: '#06b6d4',
+                            secondary: '#5bc0be',
+                            glow: '#6fffe9',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom scrollbar for panels */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.4);
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(111, 255, 233, 0.6);
+        }
+        
+        /* Pulse glow animation */
+        @keyframes subtle-glow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+        .animate-subtle-glow {
+            animation: subtle-glow 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-brand-deep text-slate-100 min-h-screen flex items-center justify-center p-0 md:p-4 overflow-hidden">
+
+<script>
+    // Pure Web Audio API Synthesizer for UI Interactive Sounds
+    const SoundEffects = {
+        ctx: null,
+        init() {
+            if (!this.ctx) {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        },
+        playClick() {
+            this.init();
+            if (!this.ctx) return;
+            let osc = this.ctx.createOscillator();
+            let gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.08);
+            gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.08);
+        },
+        playSuccess() {
+            this.init();
+            if (!this.ctx) return;
+            let osc = this.ctx.createOscillator();
+            let gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, this.ctx.currentTime); // C5
+            osc.frequency.setValueAtTime(659.25, this.ctx.currentTime + 0.1); // E5
+            osc.frequency.setValueAtTime(783.99, this.ctx.currentTime + 0.2); // G5
+            gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.4);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.4);
+        },
+        playWrong() {
+            this.init();
+            if (!this.ctx) return;
+            let osc = this.ctx.createOscillator();
+            let gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+            osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.25);
+            gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.25);
+        }
+    };
+</script>
+
+<!-- Main 16:9 Frame container for MPI Dashboard -->
+<div class="relative w-full max-w-[1440px] aspect-video bg-brand-dark/95 rounded-none md:rounded-2xl border-0 md:border border-brand-slate/40 shadow-2xl flex flex-col overflow-hidden">
+    
+    <!-- Top Persistent Navbar of MPI -->
+    <header class="h-16 border-b border-brand-slate/30 bg-brand-deep/80 backdrop-blur flex items-center justify-between px-6 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-cyan-950 border border-brand-primary/50 flex items-center justify-center text-brand-glow shadow-md shadow-cyan-500/10">
+                <i class="fa-solid fa-droplet text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-display font-bold text-lg tracking-wide text-brand-glow leading-none">MPI HIDROSTATIS</h1>
+                <span class="text-[10px] text-slate-400 font-sans tracking-widest uppercase">Fase E • Kelas XI SMA</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="hidden lg:flex items-center gap-1">
+            <button onclick="switchTab('beranda')" id="tab-beranda" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 text-brand-primary bg-brand-primary/10">
+                <i class="fa-solid fa-house"></i> Beranda
+            </button>
+            <button onclick="switchTab('tujuan')" id="tab-tujuan" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-bullseye"></i> Tujuan
+            </button>
+            <button onclick="switchTab('materi')" id="tab-materi" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-book-open"></i> Uraian Materi
+            </button>
+            <button onclick="switchTab('evaluasi')" id="tab-evaluasi" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-clipboard-question"></i> Evaluasi (10 Soal)
+            </button>
+            <button onclick="switchTab('profil')" id="tab-profil" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-user-tie"></i> Profil
+            </button>
+        </nav>
+
+        <!-- Dynamic Indicator & Utility Control -->
+        <div class="flex items-center gap-4">
+            <button onclick="togglePetunjuk()" class="px-3 py-1.5 rounded-md bg-cyan-950/60 border border-cyan-500/30 hover:border-cyan-400/70 text-[11px] font-bold text-brand-glow transition-all">
+                <i class="fa-solid fa-circle-info"></i> Petunjuk
+            </button>
+            <div class="h-8 w-px bg-brand-slate/30"></div>
+            <div class="text-right">
+                <p class="text-[10px] text-slate-400">Penyusun</p>
+                <p class="text-[11px] font-bold text-white">I Gusti Bagus Satria P.</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Split Screen Interactive Workspace -->
+    <main class="flex-1 flex overflow-hidden">
+        
+        <!-- ================= LEFT PANEL: INTERACTIVE CONTENT ================= -->
+        <section class="w-1/2 h-full bg-gradient-to-br from-brand-dark to-brand-deep border-r border-brand-slate/20 flex flex-col overflow-hidden relative">
+            
+            <!-- Glow background overlay -->
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(6,182,212,0.05),transparent_50%)] pointer-events-none"></div>
+
+            <!-- Content Area - Scrollable with Custom CSS Scrollbar -->
+            <div id="left-panel-content" class="flex-1 overflow-y-auto p-6 custom-scrollbar z-10">
+                
+                <!-- TAB 1: BERANDA / HOME SPLASH -->
+                <div id="content-beranda" class="tab-content flex flex-col justify-center min-h-full gap-5">
+                    <span class="px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-xs text-brand-glow font-bold w-fit uppercase tracking-widest">Multimedia Pembelajaran Interaktif</span>
+                    <h2 class="font-display font-extrabold text-4xl xl:text-5xl text-white leading-tight">Tekanan<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-primary to-brand-glow">Hidrostatis</span></h2>
+                    
+                    <div class="p-4 rounded-xl bg-brand-navy/60 border border-brand-slate/30 text-sm text-slate-300 space-y-2">
+                        <p class="font-bold text-white flex items-center gap-2"><i class="fa-solid fa-school text-brand-primary"></i> SMA Tunas Daud Denpasar</p>
+                        <p class="text-xs leading-relaxed text-slate-400">Selamat datang dalam media pembelajaran digital Fisika Kurikulum Merdeka Fase E. Gunakan panel interaktif di sebelah kiri untuk mempelajari materi atau menguji pemahaman Anda, serta kendalikan visualisasi 3D/AR pada simulator di sebelah kanan untuk memperjelas konsep.</p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3 mt-2">
+                        <button onclick="switchTab('tujuan')" class="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-primary to-brand-secondary text-brand-deep font-bold text-sm hover:brightness-110 active:scale-95 transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2">
+                            Mulai Belajar <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                        <button onclick="togglePetunjuk()" class="px-6 py-3 rounded-xl bg-brand-navy border border-brand-slate hover:bg-brand-navy/80 font-bold text-sm text-white transition-all flex items-center gap-2">
+                            <i class="fa-solid fa-circle-question text-brand-primary"></i> Petunjuk Penggunaan
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mt-4 border-t border-brand-slate/20 pt-4">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-vr-cardboard text-2xl text-brand-secondary"></i>
+                            <div>
+                                <p class="text-xs font-bold text-white">Visualisasi 3D/AR</p>
+                                <p class="text-[10px] text-slate-400">Didukung oleh Assemblr Edu</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-gauge-high text-2xl text-brand-secondary"></i>
+                            <div>
+                                <p class="text-xs font-bold text-white">Evaluasi Terukur</p>
+                                <p class="text-[10px] text-slate-400">10 Soal & Review Skor Instant</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: TUJUAN PEMBELAJARAN -->
+                <div id="content-tujuan" class="tab-content hidden space-y-6">
+                    <div class="border-l-4 border-brand-primary pl-4 py-1">
+                        <span class="text-xs uppercase tracking-widest text-brand-primary font-bold font-display">Target Capaian</span>
+                        <h3 class="font-display font-bold text-2xl text-white">Tujuan Pembelajaran</h3>
+                    </div>
+
+                    <p class="text-sm text-slate-300">Setelah mendalami modul pembelajaran interaktif dan menguji parameter dalam simulasi 3D di sebelah kanan, peserta didik diharapkan mampu:</p>
+
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-4 p-4 rounded-xl bg-brand-navy/30 border border-brand-slate/20 hover:border-cyan-500/20 transition-all">
+                            <div class="w-8 h-8 rounded-lg bg-cyan-950 border border-cyan-500/30 flex items-center justify-center text-brand-glow text-xs font-bold shrink-0">01</div>
+                            <div>
+                                <h4 class="text-sm font-bold text-white mb-1">Menganalisis Hubungan Variabel</h4>
+                                <p class="text-xs text-slate-400 leading-relaxed">Menjelaskan korelasi positif antara kedalaman posisi objek di bawah permukaan fluida terhadap akumulasi nilai tekanan hidrostatis yang dialami.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4 p-4 rounded-xl bg-brand-navy/30 border border-brand-slate/20 hover:border-cyan-500/20 transition-all">
+                            <div class="w-8 h-8 rounded-lg bg-cyan-950 border border-cyan-500/30 flex items-center justify-center text-brand-glow text-xs font-bold shrink-0">02</div>
+                            <div>
+                                <h4 class="text-sm font-bold text-white mb-1">Mengidentifikasi Faktor Dominan</h4>
+                                <p class="text-xs text-slate-400 leading-relaxed">Menjabarkan pengaruh massa jenis cairan (&rho;) dan kekuatan gravitasi ($g$) terhadap laju pertambahan tekanan tanpa dipengaruhi luas penampang wadah.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4 p-4 rounded-xl bg-brand-navy/30 border border-brand-slate/20 hover:border-cyan-500/20 transition-all">
+                            <div class="w-8 h-8 rounded-lg bg-cyan-950 border border-cyan-500/30 flex items-center justify-center text-brand-glow text-xs font-bold shrink-0">03</div>
+                            <div>
+                                <h4 class="text-sm font-bold text-white mb-1">Memecahkan Studi Kasus Praktis</h4>
+                                <p class="text-xs text-slate-400 leading-relaxed">Menerapkan rumusan matematis tekanan hidrostatis dalam merancang instalasi struktural penting seperti pintu dasar bendungan air atau ketahanan kapal selam.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-cyan-950/30 border border-cyan-500/20 flex items-center gap-4">
+                        <i class="fa-solid fa-compass-drafting text-2xl text-brand-glow"></i>
+                        <p class="text-[11px] text-cyan-200/90 leading-normal"><strong>Langkah Belajar:</strong> Direkomendasikan membaca ringkasan <span class="font-bold underline text-white cursor-pointer" onclick="switchTab('materi')">Uraian Materi</span> terlebih dahulu sembari memutar model visual molekul / simulasi tekanan 3D di sisi kanan.</p>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button onclick="switchTab('materi')" class="px-5 py-2.5 rounded-lg bg-brand-navy border border-brand-primary text-xs font-bold text-white hover:bg-brand-primary hover:text-brand-deep transition-all flex items-center gap-2">
+                            Lanjut ke Materi <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 3: URAIAN MATERI -->
+                <div id="content-materi" class="tab-content hidden space-y-5">
+                    <div class="border-l-4 border-brand-primary pl-4 py-1">
+                        <span class="text-xs uppercase tracking-widest text-brand-primary font-bold font-display">Dasar Teori & Sains</span>
+                        <h3 class="font-display font-bold text-2xl text-white">Prinsip Tekanan Hidrostatis</h3>
+                    </div>
+
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Ketika sebuah fluida diam dipengaruhi oleh medan gravitasi bumi, tiap lapisan molekul fluida di bagian atas akan memberikan berat tekanan ke lapisan fluida di bawahnya. Fenomena inilah yang didefinisikan sebagai <strong>Tekanan Hidrostatis</strong>.
+                    </p>
+
+                    <!-- Formula Banner Card -->
+                    <div class="p-4 rounded-xl bg-gradient-to-r from-brand-navy to-cyan-950/80 border border-brand-primary/30 flex flex-col items-center justify-center relative overflow-hidden">
+                        <div class="absolute -right-6 -bottom-6 text-6xl text-brand-primary/5 opacity-20 pointer-events-none"><i class="fa-solid fa-calculator"></i></div>
+                        <span class="text-[10px] uppercase font-bold tracking-widest text-brand-secondary mb-1">Persamaan Fundamental</span>
+                        <div class="text-3xl font-display font-extrabold text-white tracking-wider flex items-center gap-2 my-1">
+                            P<span class="text-sm sub text-brand-glow">h</span> = &rho; &middot; g &middot; h
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 w-full mt-3 pt-3 border-t border-brand-slate/30 text-center text-[10px] text-slate-400">
+                            <div><strong class="text-white">&rho;</strong> = Massa Jenis (kg/m³)</div>
+                            <div><strong class="text-white">g</strong> = Gravitasi (m/s²)</div>
+                            <div><strong class="text-white">h</strong> = Kedalaman (m)</div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Live Sandbox Calculator inside the lesson! -->
+                    <div class="p-4 rounded-xl bg-brand-deep/60 border border-brand-slate/30 space-y-3">
+                        <div class="flex items-center justify-between border-b border-brand-slate/20 pb-2">
+                            <h4 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-square-poll-vertical text-brand-primary"></i> Laboratorium Numerik Mini</h4>
+                            <span class="text-[9px] bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded-full font-mono font-bold">LIVE UPDATE</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="space-y-1">
+                                <label class="text-[10px] text-slate-400 block font-bold">Fluida (&rho;)</label>
+                                <select id="calc-rho" onchange="runLiveCalc()" class="w-full bg-brand-navy border border-brand-slate/50 rounded p-1.5 text-xs text-white focus:outline-none focus:border-brand-primary">
+                                    <option value="1000">Air tawar (1000 kg/m³)</option>
+                                    <option value="1030">Air laut (1030 kg/m³)</option>
+                                    <option value="800">Minyak (800 kg/m³)</option>
+                                    <option value="13600">Raksa (13600 kg/m³)</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] text-slate-400 block font-bold">Gravitasi (g)</label>
+                                <select id="calc-g" onchange="runLiveCalc()" class="w-full bg-brand-navy border border-brand-slate/50 rounded p-1.5 text-xs text-white focus:outline-none focus:border-brand-primary">
+                                    <option value="9.8">Bumi Standar (9.8 m/s²)</option>
+                                    <option value="10">Bumi Teoretis (10 m/s²)</option>
+                                    <option value="1.62">Bulan (1.62 m/s²)</option>
+                                    <option value="24.79">Yupiter (24.79 m/s²)</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] text-slate-400 block font-bold">Kedalaman (h)</label>
+                                <input type="number" id="calc-h" value="5" min="0.1" max="1000" step="0.5" oninput="runLiveCalc()" class="w-full bg-brand-navy border border-brand-slate/50 rounded p-1 text-xs text-white text-center focus:outline-none focus:border-brand-primary font-bold">
+                            </div>
+                        </div>
+
+                        <!-- Live calculation output -->
+                        <div class="p-2.5 rounded bg-brand-navy/40 flex items-center justify-between border border-brand-slate/20">
+                            <span class="text-xs text-slate-300">Hasil Tekanan (<strong class="font-display text-brand-glow">P<sub>h</sub></strong>):</span>
+                            <div class="text-right">
+                                <p class="text-sm font-mono font-bold text-white" id="calc-result">50,000 Pa</p>
+                                <p class="text-[9px] text-slate-400" id="calc-result-kpa">50.0 kPa / 0.49 atm</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Essential Scientific Facts -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-bold text-white uppercase tracking-wider">Karakteristik Tekanan Hidrostatis:</h4>
+                        <ul class="text-xs text-slate-400 space-y-1.5 list-disc pl-4">
+                            <li><strong>Kedalaman Independen:</strong> Semakin dalam suatu objek tenggelam dari permukaan, tekanan bertambah secara linear.</li>
+                            <li><strong>Zat Cair Segala Arah:</strong> Tekanan hidrostatis menekan sama kuat ke segala arah di setiap titik kedalaman.</li>
+                            <li><strong>Paradoks Hidrostatis:</strong> Bentuk wadah cairan sama sekali tidak memengaruhi besarnya nilai tekanan dasar, hanya ditentukan tinggi vertikal zat cair ($h$).</li>
+                        </ul>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2 border-t border-brand-slate/20">
+                        <p class="text-[10px] text-slate-500 italic"><i class="fa-solid fa-cube"></i> Lihat visualisasi 3D tabung fluida di panel kanan!</p>
+                        <button onclick="switchTab('evaluasi')" class="px-5 py-2.5 rounded-lg bg-gradient-to-r from-brand-primary to-brand-secondary text-brand-deep font-bold text-xs hover:brightness-110 transition-all flex items-center gap-2">
+                            Uji Kompetensi (Evaluasi) <i class="fa-solid fa-circle-question"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 4: EVALUASI (10 SOAL INTERAKTIF) -->
+                <div id="content-evaluasi" class="tab-content hidden space-y-4">
+                    
+                    <!-- Pre-quiz Splash Intro -->
+                    <div id="quiz-intro" class="text-center py-6 space-y-4">
+                        <div class="w-16 h-16 rounded-full bg-cyan-950/60 border border-brand-primary/40 flex items-center justify-center mx-auto text-brand-glow text-2xl shadow-lg shadow-cyan-500/10">
+                            <i class="fa-solid fa-clipboard-check"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <h3 class="font-display font-bold text-2xl text-white">Uji Pemahaman Materi</h3>
+                            <p class="text-xs text-slate-400 max-w-sm mx-auto">Selesaikan 10 butir soal pilihan ganda berikut untuk melengkapi kriteria asesmen formatif Anda.</p>
+                        </div>
+
+                        <!-- Quiz Parameters Indicators -->
+                        <div class="flex items-center justify-center gap-4 max-w-xs mx-auto text-[11px] text-slate-300">
+                            <div class="px-3 py-1.5 rounded-lg bg-brand-navy/60 border border-brand-slate/30 flex items-center gap-1.5">
+                                <i class="fa-solid fa-list-ol text-brand-primary"></i> 10 Pertanyaan
+                            </div>
+                            <div class="px-3 py-1.5 rounded-lg bg-brand-navy/60 border border-brand-slate/30 flex items-center gap-1.5">
+                                <i class="fa-solid fa-graduation-cap text-brand-primary"></i> KKM 75
+                            </div>
+                        </div>
+
+                        <button onclick="startQuiz()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-primary to-brand-secondary text-brand-deep font-bold text-sm hover:brightness-110 active:scale-95 transition-all shadow-lg shadow-cyan-500/20 inline-flex items-center gap-2">
+                            Mulai Kerjakan <i class="fa-solid fa-play"></i>
+                        </button>
+                    </div>
+
+                    <!-- Real Quiz Engine UI container (hidden initially) -->
+                    <div id="quiz-engine" class="hidden space-y-4">
+                        
+                        <!-- Quiz Header Info -->
+                        <div class="flex items-center justify-between border-b border-brand-slate/20 pb-3">
+                            <div class="space-y-0.5">
+                                <span class="text-[10px] text-brand-primary uppercase tracking-widest font-extrabold" id="question-counter">Soal 1 dari 10</span>
+                                <h4 class="text-xs font-bold text-white">Asesmen Pembelajaran</h4>
+                            </div>
+                            <!-- Small Progress Pill -->
+                            <div class="flex items-center gap-2">
+                                <div class="w-24 h-1.5 rounded-full bg-brand-navy overflow-hidden">
+                                    <div id="quiz-progress-fill" class="h-full bg-brand-primary transition-all duration-300" style="width: 10%;"></div>
+                                </div>
+                                <span id="quiz-progress-text" class="text-[10px] font-mono text-slate-400">10%</span>
+                            </div>
+                        </div>
+
+                        <!-- Current Question Card -->
+                        <div class="p-4 rounded-xl bg-brand-navy/40 border border-brand-slate/30">
+                            <p class="text-xs leading-relaxed text-slate-200" id="question-text">
+                                Muatan pertanyaan akan muncul di sini...
+                            </p>
+                        </div>
+
+                        <!-- Answers Options Grid -->
+                        <div class="space-y-2" id="options-container">
+                            <!-- JS will inject options here -->
+                        </div>
+
+                        <!-- Navigation for Quiz -->
+                        <div class="flex items-center justify-between pt-2">
+                            <button id="btn-prev-question" onclick="prevQuestion()" class="px-3 py-1.5 rounded bg-brand-navy text-xs font-bold text-slate-300 hover:text-white transition-all disabled:opacity-30 disabled:pointer-events-none">
+                                <i class="fa-solid fa-arrow-left"></i> Sebelumnya
+                            </button>
+                            <button id="btn-next-question" onclick="nextQuestion()" class="px-4 py-2 rounded bg-brand-primary text-brand-deep text-xs font-bold hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5">
+                                Lanjut <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quiz Score Result Screen (hidden initially) -->
+                    <div id="quiz-result" class="hidden text-center py-6 space-y-5">
+                        <div class="inline-flex relative items-center justify-center">
+                            <!-- circular progress svg indicator -->
+                            <svg class="w-32 h-32 transform -rotate-90">
+                                <circle cx="64" cy="64" r="54" stroke="currentColor" stroke-width="8" class="text-brand-navy" fill="transparent" />
+                                <circle cx="64" cy="64" r="54" stroke="currentColor" stroke-width="8" id="result-stroke" class="text-brand-primary transition-all duration-1000" stroke-dasharray="339.292" stroke-dashoffset="339.292" fill="transparent" />
+                            </svg>
+                            <div class="absolute text-center">
+                                <p class="text-2xl font-display font-extrabold text-white" id="result-score-text">0</p>
+                                <p class="text-[9px] text-slate-400 uppercase tracking-widest font-bold">Skor Akhir</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <h3 id="result-title" class="font-display font-bold text-xl text-white">Hasil Diperoleh</h3>
+                            <p id="result-desc" class="text-xs text-slate-400 max-w-xs mx-auto">Ulasan deskripsi pencapaian akan diletakkan di bagian ini.</p>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-brand-navy/40 border border-brand-slate/30 max-w-xs mx-auto grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="text-left border-r border-brand-slate/20 pr-2">
+                                <p class="text-slate-400">Total Benar:</p>
+                                <p class="font-bold text-emerald-400" id="result-correct-count">0 / 10 Soal</p>
+                            </div>
+                            <div class="text-left pl-2">
+                                <p class="text-slate-400">Kelulusan:</p>
+                                <p class="font-bold" id="result-status-text">-</p>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-center gap-3">
+                            <button onclick="resetQuiz()" class="px-5 py-2.5 rounded-lg bg-brand-navy border border-brand-slate hover:bg-brand-navy/80 text-xs font-bold text-white transition-all flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate-left"></i> Ulangi Kuis
+                            </button>
+                            <button onclick="exportHasil()" class="px-5 py-2.5 rounded-lg bg-brand-primary text-brand-deep text-xs font-bold hover:brightness-110 transition-all flex items-center gap-1.5">
+                                <i class="fa-solid fa-copy"></i> Salin Nilai
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: PROFIL PENYUSUN -->
+                <div id="content-profil" class="tab-content hidden space-y-6">
+                    <div class="border-l-4 border-brand-primary pl-4 py-1">
+                        <span class="text-xs uppercase tracking-widest text-brand-primary font-bold font-display">Pemberi Materi</span>
+                        <h3 class="font-display font-bold text-2xl text-white">Profil Penyusun</h3>
+                    </div>
+
+                    <!-- Main Biography Profile -->
+                    <div class="p-5 rounded-2xl bg-gradient-to-br from-brand-navy to-brand-dark border border-brand-slate/30 flex items-center gap-5 relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-24 h-24 bg-cyan-500/5 rounded-full blur-xl pointer-events-none"></div>
+                        <div class="w-24 h-24 rounded-full border-2 border-brand-primary/50 overflow-hidden shrink-0 shadow-lg shadow-cyan-500/10">
+                            <!-- Beautiful academic profile avatar -->
+                            <img src="https://placehold.co/150x150/111827/22d3ee?text=IGBSP" alt="I Gusti Bagus Satria Prabawa" class="w-full h-full object-cover">
+                        </div>
+                        <div class="space-y-1.5">
+                            <h4 class="font-display font-bold text-lg text-white">I Gusti Bagus Satria Prabawa</h4>
+                            <p class="text-xs text-brand-glow font-bold uppercase tracking-wider">Inovator Media Pembelajaran Fisika</p>
+                            <p class="text-xs text-slate-400">Guru Fisika &amp; Sains Terapan</p>
+                            <div class="flex items-center gap-2 pt-1">
+                                <span class="px-2 py-0.5 rounded bg-brand-deep text-[9px] border border-brand-slate text-slate-300">SMA Tunas Daud</span>
+                                <span class="px-2 py-0.5 rounded bg-brand-deep text-[9px] border border-brand-slate text-slate-300">Denpasar, Bali</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl bg-brand-navy/30 border border-brand-slate/20 text-center space-y-2">
+                            <i class="fa-solid fa-graduation-cap text-2xl text-brand-glow"></i>
+                            <h5 class="text-xs font-bold text-white">Kurikulum Merdeka</h5>
+                            <p class="text-[10px] text-slate-400 leading-relaxed">Dirancang khusus untuk capaian pembelajaran (CP) Fisika Fase E jenjang Kelas XI SMA.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-brand-navy/30 border border-brand-slate/20 text-center space-y-2">
+                            <i class="fa-solid fa-vr-cardboard text-2xl text-brand-glow"></i>
+                            <h5 class="text-xs font-bold text-white">Simulasi 3D/AR</h5>
+                            <p class="text-[10px] text-slate-400 leading-relaxed">Integrasi teknologi augmented reality berbasis penampil web untuk kemudahan visualisasi.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-cyan-950/20 border border-cyan-500/10 text-center">
+                        <p class="text-[10px] text-slate-500">Copyright &copy; 2026. Hak Cipta Dilindungi Undang-Undang. <br>Dikembangkan demi kemajuan inovasi edukasi Indonesia.</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Persistent Bottom Help Panel -->
+            <footer class="h-10 bg-brand-deep border-t border-brand-slate/20 px-6 flex items-center justify-between text-[10px] text-slate-500 z-10">
+                <span>Status Model: <strong class="text-emerald-400">Online &amp; Aktif</strong></span>
+                <span>Fokus Pembelajaran: <strong class="text-brand-glow font-display">P<sub>h</sub> = &rho;gh</strong></span>
+            </footer>
+        </section>
+
+        <!-- ================= RIGHT PANEL: 3D / AR SIMULATOR ================= -->
+        <section class="w-1/2 h-full bg-black relative flex flex-col">
+            
+            <!-- Floating IFrame Overlay Controls -->
+            <div class="absolute top-4 left-4 z-10 pointer-events-none flex flex-col gap-2">
+                <div class="px-3 py-1.5 rounded-lg bg-brand-deep/80 backdrop-blur border border-brand-primary/40 text-white font-display font-semibold text-[11px] w-fit shadow-lg flex items-center gap-2 pointer-events-auto">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                    <i class="fa-solid fa-cube"></i> Simulator 3D Assemblr Edu
+                </div>
+            </div>
+
+            <div class="absolute top-4 right-4 z-10 flex gap-2">
+                <button onclick="reloadSimulator()" class="w-8 h-8 rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-brand-slate/40 hover:border-brand-primary text-slate-300 hover:text-white transition-all flex items-center justify-center shadow-lg pointer-events-auto" title="Muat Ulang Simulasi">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Assemblr Edu Embedding IFrame -->
+            <div class="flex-1 w-full h-full bg-slate-950 relative">
+                <iframe id="assemblr-iframe" src="https://viewer.assemblrworld.com/Embed/-3Jj5JqLmp9a8Fmu9Umx" class="w-full h-full border-0 absolute inset-0" allow="camera; microphone; gyroscope; accelerometer; magnetometer; xr-spatial-tracking; fullscreen" allowFullScreen></iframe>
+            </div>
+
+            <!-- Floating hint to interact with the right panel -->
+            <div class="absolute bottom-4 left-4 right-4 bg-brand-deep/85 border border-brand-slate/30 p-2 rounded-lg text-[10px] text-slate-400 flex items-center gap-2 backdrop-blur pointer-events-auto shadow-lg">
+                <i class="fa-solid fa-circle-info text-brand-primary text-xs"></i>
+                <span>Gunakan mouse/sentuhan langsung pada model di atas untuk memutar objek, memperbesar, atau menavigasi model pembelajaran 3D.</span>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- ================= MODAL: PETUNJUK PENGGUNAAN ================= -->
+<div id="petunjuk-modal" class="fixed inset-0 bg-brand-deep/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+    <div class="w-full max-w-md bg-brand-dark border border-brand-slate/40 rounded-2xl overflow-hidden shadow-2xl transform scale-95 transition-all">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-brand-navy to-brand-deep px-5 py-4 border-b border-brand-slate/30 flex items-center justify-between">
+            <h4 class="font-display font-bold text-white flex items-center gap-2"><i class="fa-solid fa-circle-info text-brand-primary"></i> Panduan MPI</h4>
+            <button onclick="togglePetunjuk()" class="text-slate-400 hover:text-white transition-all"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <!-- Body -->
+        <div class="p-5 space-y-4 text-xs text-slate-300 leading-relaxed custom-scrollbar max-h-[70vh] overflow-y-auto">
+            <div class="space-y-1.5">
+                <h5 class="font-bold text-white flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brand-primary"></span> 1. Tujuan Media Interaktif</h5>
+                <p>Media ini dirancang untuk mendampingi Anda memahami korelasi besaran-besaran fisis yang mengatur tekanan fluida diam (tekanan hidrostatis).</p>
+            </div>
+            <div class="space-y-1.5">
+                <h5 class="font-bold text-white flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brand-primary"></span> 2. Navigasi Sidebar</h5>
+                <p>Pilih tab menu di panel atas (Beranda, Tujuan, Uraian Materi, Evaluasi, Profil) untuk mengaktifkan muatan pembelajaran di panel sebelah kiri.</p>
+            </div>
+            <div class="space-y-1.5">
+                <h5 class="font-bold text-white flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brand-primary"></span> 3. Laboratorium Numerik</h5>
+                <p>Di dalam tab <span class="text-brand-glow font-bold">Uraian Materi</span>, tersedia widget hitung otomatis. Silakan ubah variabel massa jenis fluida (&rho;), tingkat gravitasi ($g$), dan kedalaman ($h$) untuk mengamati langsung lonjakan tekanan fisis.</p>
+            </div>
+            <div class="space-y-1.5">
+                <h5 class="font-bold text-white flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brand-primary"></span> 4. Menggunakan Kuis Evaluasi</h5>
+                <p>Kuis terdiri dari 10 soal standar ujian Fisika SMA. Setelah selesai menjawab seluruh soal, sistem akan menampilkan statistik perolehan, status lulus (KKM 75), dan tombol salin laporan hasil.</p>
+            </div>
+            <div class="space-y-1.5">
+                <h5 class="font-bold text-white flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brand-primary"></span> 5. Interaksi 3D</h5>
+                <p>Model 3D pada panel kanan dapat digeser (klik kiri tahan &amp; seret), diperbesar (scroll mouse), serta dijalankan dalam visualisasi AR yang imersif.</p>
+            </div>
+        </div>
+        <!-- Footer -->
+        <div class="bg-brand-deep p-4 border-t border-brand-slate/30 text-center">
+            <button onclick="togglePetunjuk()" class="px-5 py-2 rounded-lg bg-gradient-to-r from-brand-primary to-brand-secondary text-brand-deep font-bold hover:brightness-110 active:scale-95 transition-all text-xs">Saya Mengerti</button>
+        </div>
+    </div>
+</div>
+
+<!-- Simple Custom Toast Alert Box (replaces bad standard alerts) -->
+<div id="toast-box" class="fixed bottom-6 right-6 px-4 py-2.5 rounded-lg bg-brand-navy border border-brand-primary/40 shadow-xl shadow-cyan-500/10 text-xs text-slate-100 z-50 flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <i class="fa-solid fa-circle-check text-brand-glow" id="toast-icon"></i>
+    <span id="toast-message">Notifikasi dimuat</span>
+</div>
+
+<!-- ================= QUIZ QUESTIONS DATABASE & MAIN LOGIC ================= -->
+<script>
+    // 10 high quality physics questions based on hydrostatic pressure (Class XI Phase E)
+    const questionsDb = [
+        {
+            text: "Manakah faktor-faktor di bawah ini yang secara langsung mempengaruhi besarnya nilai tekanan hidrostatis yang dialami oleh suatu titik di dalam zat cair?",
+            options: [
+                "Volume zat cair, bentuk wadah, dan percepatan gravitasi",
+                "Massa jenis zat cair, kedalaman titik, dan percepatan gravitasi",
+                "Luas permukaan wadah, volume zat cair, dan massa jenis",
+                "Bentuk wadah, jenis zat cair, dan luas permukaan wadah",
+                "Kedalaman titik, luas penampang wadah, dan volume fluida"
+            ],
+            correct: 1, // index 1 is B
+            explanation: "Berdasarkan rumus Ph = ρ * g * h, faktor yang mempengaruhi adalah massa jenis (ρ), percepatan gravitasi (g), dan kedalaman (h)."
+        },
+        {
+            text: "Seorang penyelam melakukan observasi pada kedalaman 8 meter di bawah permukaan air tawar yang memiliki massa jenis 1.000 kg/m³. Jika nilai percepatan gravitasi di tempat itu adalah 10 m/s², tentukanlah tekanan hidrostatis yang dialami oleh penyelam tersebut!",
+            options: [
+                "80.000 Pascal",
+                "8.000 Pascal",
+                "800 Pascal",
+                "80 Pascal",
+                "800.000 Pascal"
+            ],
+            correct: 0, // A
+            explanation: "Ph = ρ * g * h = 1000 * 10 * 8 = 80.000 Pa."
+        },
+        {
+            text: "Dua bejana memiliki bentuk yang berbeda; bejana A berbentuk kerucut lebar sedangkan bejana B berbentuk tabung silinder tegak lurus. Kedua bejana diisi dengan cairan minyak bermassa jenis sama setinggi 15 cm. Perbandingan nilai tekanan hidrostatis di dasar bejana A terhadap bejana B adalah...",
+            options: [
+                "Tekanan dasar bejana A dua kali lipat bejana B",
+                "Tekanan dasar bejana A setengah kali bejana B",
+                "Kedua tekanan dasar memiliki nilai yang sama besar",
+                "Tekanan dasar bejana A tergantung luas alasnya",
+                "Tidak dapat ditentukan tanpa mengetahui volume masing-masing bejana"
+            ],
+            correct: 2, // C
+            explanation: "Sesuai hukum paradoks hidrostatis, nilai tekanan di dasar wadah hanya dipengaruhi oleh kedalaman fluida (tinggi cairan vertikal), bukan bentuk wadah ataupun luas alas."
+        },
+        {
+            text: "Tekanan hidrostatis berbanding lurus dengan parameter-parameter berikut, KECUALI...",
+            options: [
+                "Kerapatan molekul / massa jenis cairan",
+                "Kedalaman posisi titik pengukuran dari permukaan zat cair",
+                "Konstanta percepatan gravitasi daerah setempat",
+                "Luas penampang dan volume total cairan di dalam wadah",
+                "Kerapatan fluida pengganti jika zat cair divariasikan"
+            ],
+            correct: 3, // D
+            explanation: "Faktor luas penampang maupun jumlah volume zat cair total tidak dimasukkan dalam perumusan dasar Ph = ρgh, sehingga tekanan tidak linear terhadapnya."
+        },
+        {
+            text: "Kapal selam militer dirancang untuk menahan tekanan luar yang sangat tinggi. Jika sebuah kapal selam berada pada kedalaman 150 meter di bawah permukaan laut (massa jenis air laut = 1.030 kg/m³), hitung tekanan hidrostatis yang harus ditanggung dinding kapal selam! (g = 10 m/s²)",
+            options: [
+                "1.545.000 Pascal",
+                "154.500 Pascal",
+                "15.450 Pascal",
+                "15.450.000 Pascal",
+                "1.030.000 Pascal"
+            ],
+            correct: 0, // A
+            explanation: "Ph = ρ * g * h = 1030 * 10 * 150 = 1.545.000 Pa."
+        },
+        {
+            text: "Mengapa desain arsitektur struktur beton sebuah bendungan air selalu dibangun dengan profil bagian bawah yang jauh lebih tebal dibandingkan dengan bagian atasnya?",
+            options: [
+                "Untuk menghemat penggunaan volume bahan beton bangunan",
+                "Karena tekanan hidrostatis air bertambah besar seiring bertambahnya kedalaman",
+                "Untuk menahan tiupan angin kencang di permukaan waduk bendungan",
+                "Agar memudahkan proses mengalirnya air menuju turbin generator",
+                "Karena bagian atas bendungan menerima gaya gravitasi paling masif"
+            ],
+            correct: 1, // B
+            explanation: "Karena tekanan hidrostatis meningkat dengan bertambahnya kedalaman (h), maka bagian paling bawah bendungan akan mengalami tekanan dorong paling besar, sehingga harus diperkuat."
+        },
+        {
+            text: "Sebuah tabung diisi penuh cairan raksa bermassa jenis 13.600 kg/m³ hingga mencapai ketinggian kolom 0.5 meter. Jika gravitasi bumi setempat adalah 9.8 m/s², hitunglah tekanan hidrostatis di dasar tabung tersebut!",
+            options: [
+                "66.640 Pascal",
+                "136.000 Pascal",
+                "68.000 Pascal",
+                "6.800 Pascal",
+                "13.600 Pascal"
+            ],
+            correct: 0, // A
+            explanation: "Ph = ρ * g * h = 13600 * 9.8 * 0.5 = 66.640 Pa."
+        },
+        {
+            text: "Pada pipa bejana berhubungan berbentuk huruf U, salah satu lengan diisi air (massa jenis = 1 g/cm³) setinggi 8 cm. Jika ke dalam lengan pipa yang satunya dituangkan minyak (massa jenis = 0.8 g/cm³) hingga seimbang, berapakah ketinggian kolom minyak tersebut?",
+            options: [
+                "6.4 cm",
+                "8.0 cm",
+                "10.0 cm",
+                "12.0 cm",
+                "16.0 cm"
+            ],
+            correct: 2, // C
+            explanation: "Prinsip kesetimbangan tekanan dasar bejana: P_air = P_minyak -> ρ_air * h_air = ρ_minyak * h_minyak -> 1 * 8 = 0.8 * h_minyak -> h_minyak = 10 cm."
+        },
+        {
+            text: "Seorang penyelam merasakan gendang telinganya tertekan sebesar 150.000 Pa akibat menyelam di sebuah danau berair tawar (massa jenis = 1.000 kg/m³). Berapakah kedalaman penyelam tersebut jika g = 10 m/s²?",
+            options: [
+                "5 meter",
+                "10 meter",
+                "15 meter",
+                "20 meter",
+                "25 meter"
+            ],
+            correct: 2, // C
+            explanation: "h = Ph / (ρ * g) = 150000 / (1000 * 10) = 15 meter."
+        },
+        {
+            text: "Botol kantong cairan infus medis diletakkan menggantung di atas lengan pasien agar cairan dapat mengalir masuk ke dalam pembuluh vena yang memiliki tekanan internal sebesar 16.000 Pa. Jika massa jenis cairan infus setara air tawar (1.000 kg/m³) dan g = 10 m/s², tinggi minimal botol di atas tangan pasien agar infus mengalir sukses adalah...",
+            options: [
+                "Lebih tinggi dari 1.6 meter",
+                "Tepat berada di 0.8 meter",
+                "Lebih rendah dari 1.0 meter",
+                "Setinggi 0.16 meter",
+                "Boleh diletakkan sejajar atau di bawah lengan pasien"
+            ],
+            correct: 0, // A
+            explanation: "Tekanan hidrostatis infus harus melebihi tekanan vena pasien agar cairan mengalir masuk. Ph > 16000 Pa -> ρgh > 16000 -> 1000 * 10 * h > 16000 -> h > 1.6 meter."
+        }
+    ];
+
+    // State Variables for System Management
+    let currentTab = 'beranda';
+    let quizState = {
+        currentIdx: 0,
+        answers: Array(10).fill(null), // stores user-selected index
+        started: false
+    };
+
+    // Tab Switching Mechanism
+    function switchTab(tabId) {
+        SoundEffects.playClick();
+        
+        // Hide all tabs
+        document.querySelectorAll('.tab-content').forEach(element => {
+            element.classList.add('hidden');
+        });
+        // Remove active styling from all nav tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('text-brand-primary', 'bg-brand-primary/10');
+            btn.classList.add('text-slate-400');
+        });
+
+        // Show selected tab
+        const targetTab = document.getElementById(`content-${tabId}`);
+        if (targetTab) targetTab.classList.remove('hidden');
+
+        // Style the active button if exists
+        const targetBtn = document.getElementById(`tab-${tabId}`);
+        if (targetBtn) {
+            targetBtn.classList.remove('text-slate-400');
+            targetBtn.classList.add('text-brand-primary', 'bg-brand-primary/10');
+        }
+
+        currentTab = tabId;
+    }
+
+    // Modal Manager
+    function togglePetunjuk() {
+        SoundEffects.playClick();
+        const modal = document.getElementById('petunjuk-modal');
+        if (modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+        } else {
+            modal.classList.add('hidden');
+        }
+    }
+
+    // Reload Simulator IFrame helper
+    function reloadSimulator() {
+        SoundEffects.playClick();
+        const iframe = document.getElementById('assemblr-iframe');
+        iframe.src = iframe.src;
+        showToast("Simulator 3D dimuat ulang", "fa-solid fa-rotate");
+    }
+
+    // Custom Toast Alert System
+    function showToast(message, iconClass = "fa-solid fa-circle-check") {
+        const toast = document.getElementById('toast-box');
+        const icon = document.getElementById('toast-icon');
+        const msg = document.getElementById('toast-message');
+
+        icon.className = `${iconClass} text-brand-glow`;
+        msg.textContent = message;
+
+        // Animate inside view
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+
+        // Automatically slide away after 3 seconds
+        setTimeout(() => {
+            toast.classList.add('translate-y-20', 'opacity-0');
+            toast.classList.remove('translate-y-0', 'opacity-100');
+        }, 3000);
+    }
+
+    // Live Numeric Simulator Calculator
+    function runLiveCalc() {
+        const rho = parseFloat(document.getElementById('calc-rho').value);
+        const g = parseFloat(document.getElementById('calc-g').value);
+        const h = parseFloat(document.getElementById('calc-h').value) || 0;
+
+        const ph = rho * g * h;
+        
+        // Output formatting
+        document.getElementById('calc-result').textContent = ph.toLocaleString('id-ID', { maximumFractionDigits: 0 }) + " Pa";
+        
+        // Conversions
+        const kpa = (ph / 1000).toFixed(1);
+        const atm = (ph / 101325).toFixed(2);
+        document.getElementById('calc-result-kpa').textContent = `${kpa} kPa / ${atm} atm`;
+    }
+
+    // ================= QUIZ ENGINE WORKFLOWS =================
+    function startQuiz() {
+        SoundEffects.playSuccess();
+        quizState.started = true;
+        quizState.currentIdx = 0;
+        quizState.answers.fill(null);
+
+        document.getElementById('quiz-intro').classList.add('hidden');
+        document.getElementById('quiz-result').classList.add('hidden');
+        document.getElementById('quiz-engine').classList.remove('hidden');
+
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = questionsDb[quizState.currentIdx];
+        
+        // Update header tracking labels
+        document.getElementById('question-counter').textContent = `Soal ${quizState.currentIdx + 1} dari 10`;
+        const percentage = Math.round(((quizState.currentIdx + 1) / 10) * 100);
+        document.getElementById('quiz-progress-fill').style.width = `${percentage}%`;
+        document.getElementById('quiz-progress-text').textContent = `${percentage}%`;
+
+        // Load active text
+        document.getElementById('question-text').textContent = q.text;
+
+        // Render multiple choice options with custom HTML styled via Tailwind
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        q.options.forEach((opt, idx) => {
+            const isSelected = quizState.answers[quizState.currentIdx] === idx;
+            
+            // Build modern button design
+            const btn = document.createElement('button');
+            btn.className = `w-full text-left p-3 rounded-xl border text-xs transition-all duration-150 flex items-center gap-3 active:scale-[0.99] ${
+                isSelected 
+                ? 'bg-brand-primary/10 border-brand-primary text-white shadow-md shadow-cyan-500/5' 
+                : 'bg-brand-navy/30 border-brand-slate/40 text-slate-300 hover:border-brand-slate hover:bg-brand-navy/60'
+            }`;
+            
+            btn.onclick = () => selectOption(idx);
+
+            const letterLabel = document.createElement('span');
+            letterLabel.className = `w-6 h-6 rounded-md flex items-center justify-center font-bold text-xs ${
+                isSelected 
+                ? 'bg-brand-primary text-brand-deep' 
+                : 'bg-brand-deep border border-brand-slate/60 text-slate-400'
+            }`;
+            letterLabel.textContent = letters[idx];
+
+            const optionText = document.createElement('span');
+            optionText.className = 'flex-1 leading-normal';
+            optionText.textContent = opt;
+
+            btn.appendChild(letterLabel);
+            btn.appendChild(optionText);
+            optionsContainer.appendChild(btn);
+        });
+
+        // Set state for action buttons (Next/Finish)
+        const nextBtn = document.getElementById('btn-next-question');
+        if (quizState.currentIdx === 9) {
+            nextBtn.innerHTML = `Selesai Kuis <i class="fa-solid fa-flag-checkered"></i>`;
+            nextBtn.className = "px-4 py-2 rounded bg-gradient-to-r from-brand-primary to-brand-secondary text-brand-deep text-xs font-bold hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5";
+        } else {
+            nextBtn.innerHTML = `Lanjut <i class="fa-solid fa-arrow-right"></i>`;
+            nextBtn.className = "px-4 py-2 rounded bg-brand-primary text-brand-deep text-xs font-bold hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5";
+        }
+
+        // Prev button disable check
+        document.getElementById('btn-prev-question').disabled = quizState.currentIdx === 0;
+    }
+
+    function selectOption(optIdx) {
+        SoundEffects.playClick();
+        quizState.answers[quizState.currentIdx] = optIdx;
+        renderQuestion();
+    }
+
+    function prevQuestion() {
+        if (quizState.currentIdx > 0) {
+            SoundEffects.playClick();
+            quizState.currentIdx--;
+            renderQuestion();
+        }
+    }
+
+    function nextQuestion() {
+        // Prevent progressing without choosing an answer
+        if (quizState.answers[quizState.currentIdx] === null) {
+            SoundEffects.playWrong();
+            showToast("Harap pilih salah satu opsi jawaban sebelum melangkah lanjut!", "fa-solid fa-triangle-exclamation");
+            return;
+        }
+
+        if (quizState.currentIdx < 9) {
+            SoundEffects.playClick();
+            quizState.currentIdx++;
+            renderQuestion();
+        } else {
+            // Evaluasi Selesai: Kalkulasi Skor
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        let correctAnswers = 0;
+        questionsDb.forEach((q, idx) => {
+            if (quizState.answers[idx] === q.correct) {
+                correctAnswers++;
+            }
+        });
+
+        const score = correctAnswers * 10;
+        
+        // Success / failure sound cue
+        if (score >= 75) {
+            SoundEffects.playSuccess();
+        } else {
+            SoundEffects.playWrong();
+        }
+
+        // Hide Quiz Form, Display Results page
+        document.getElementById('quiz-engine').classList.add('hidden');
+        document.getElementById('quiz-result').classList.remove('hidden');
+
+        // Display Numeric variables
+        document.getElementById('result-score-text').textContent = score;
+        document.getElementById('result-correct-count').textContent = `${correctAnswers} / 10 Soal`;
+
+        // Update SVG circle stroke offset (diameter-circumference = 339.292)
+        const offset = 339.292 - (339.292 * (score / 100));
+        document.getElementById('result-stroke').style.strokeDashoffset = offset;
+
+        // Render pass status text & styling
+        const statusText = document.getElementById('result-status-text');
+        const rTitle = document.getElementById('result-title');
+        const rDesc = document.getElementById('result-desc');
+
+        if (score >= 75) {
+            statusText.textContent = "LULUS (TUNTAS)";
+            statusText.className = "font-bold text-brand-glow";
+            rTitle.textContent = "Luar Biasa, Kompeten!";
+            rDesc.textContent = "Anda telah sepenuhnya menuntaskan kriteria ketuntasan minimal (KKM) materi tekanan hidrostatis dengan sangat baik.";
+        } else {
+            statusText.textContent = "REMIDIAL (BELUM TUNTAS)";
+            statusText.className = "font-bold text-rose-400";
+            rTitle.textContent = "Semangat Belajar Lagi!";
+            rDesc.textContent = "Skor Anda masih berada di bawah KKM 75. Silakan ulas kembali materi atau minta petunjuk guru pendamping sebelum melakukan uji ulang.";
+        }
+    }
+
+    function resetQuiz() {
+        SoundEffects.playClick();
+        document.getElementById('quiz-result').classList.add('hidden');
+        document.getElementById('quiz-intro').classList.remove('hidden');
+    }
+
+    // Simulate exporting report cards by writing to clipboard
+    function exportHasil() {
+        SoundEffects.playClick();
+        
+        let correctAnswers = 0;
+        questionsDb.forEach((q, idx) => {
+            if (quizState.answers[idx] === q.correct) correctAnswers++;
+        });
+        const score = correctAnswers * 10;
+        const status = score >= 75 ? "LULUS" : "REMIDIAL";
+
+        const textToCopy = `LAPORAN EVALUASI MPI TEKANAN HIDROSTATIS
+--------------------------------------------------
+Penyusun Media : I Gusti Bagus Satria Prabawa
+Asal Institusi : SMA Tunas Daud Denpasar, Bali
+Fase Pembelajaran: Fase E / Kelas XI SMA
+--------------------------------------------------
+Hasil Ujian Formatif Anda:
+- Skor Nilai Akhir : ${score} / 100
+- Jumlah Benar     : ${correctAnswers} dari 10 Soal
+- Status Kelulusan : ${status} (KKM: 75)
+--------------------------------------------------
+Terima kasih telah belajar menggunakan sistem MPI ini!`;
+
+        // Web App Safe clipboard copy fallback logic
+        const dummyTextarea = document.createElement("textarea");
+        document.body.appendChild(dummyTextarea);
+        dummyTextarea.value = textToCopy;
+        dummyTextarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(dummyTextarea);
+
+        showToast("Laporan hasil belajar berhasil disalin ke clipboard!", "fa-solid fa-copy");
+    }
+
+    // Initialize the systems when the windows load
+    window.onload = function() {
+        runLiveCalc();
+        showToast("MPI Hidrostatis berhasil dimuat penuh", "fa-solid fa-circle-check");
+    }
+</script>
+</body>
+</html>
